@@ -248,3 +248,13 @@ with our own brand. Owner: Abdullah (gives design feedback). Talk to him in Bang
 - Before finishing a change: `npx tsc --noEmit`, `npx eslint src`, `npm run build` in `apps/web`.
 - `npm run build` shares `.next` with the dev server: afterwards stop dev, delete `.next`, restart
   `npm run dev` — otherwise the dev site serves stale CSS (this once broke page scrolling).
+
+## Deploy
+- GitHub: https://github.com/jannatulmaoya-JM/packmock (public, branch `main`). Commits are made as
+  "Jannatul Maoya" (repo-local git config); `git push` works with the PC's saved login.
+- Vercel (Jannat's Hobby account, project "web", Root Directory `apps/web`):
+  https://web-chi-livid-5ivk3rbmis.vercel.app — every push to `main` redeploys it in 1–2 minutes.
+- Share links like `/editor?sample=vapocure` and `/editor?type=supplement` work there too.
+- Projects, uploads and the "My uploads" library live in each browser's IndexedDB per site address,
+  so the Vercel site, localhost and old tunnel links each have their own (until the backend exists).
+- The cloudflared tunnel (`npm run tunnel`) is only for showing the local dev site now.
