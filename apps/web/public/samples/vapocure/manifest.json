@@ -1,0 +1,14 @@
+{
+  "name": "YCL VapoCure box",
+  "boxType": "tuck",
+  "size": { "width": 40, "depth": 40, "height": 96 },
+  "baseColor": "#450a0c",
+  "finish": "matte",
+  "faces": {
+    "front": "front.jpg",
+    "right": "right.jpg",
+    "back": "back.jpg",
+    "left": "left.jpg",
+    "top": "top.jpg"
+  }
+}
