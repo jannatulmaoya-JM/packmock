@@ -239,6 +239,7 @@ export default function BoxModel() {
   const inner = useMemo(() => new THREE.MeshStandardMaterial({ color: BOARD_COLORS[board], roughness: 0.92 }), [board]);
   useEffect(() => () => inner.dispose(), [inner]);
   const m: Mats = { front, back, left, right, top, bottom, inner };
+  const thickness = useEditor((st) => st.thickness);
 
   // Real millimetres → scene units, measured against the type's default size,
   // so changing one side grows only that side (see sceneScale).
@@ -248,7 +249,10 @@ export default function BoxModel() {
   // Gable boxes stand taller than their walls: roof + handle
   const tall = standingHeight(boxTypeId, size);
   const s = sceneScale(boxTypeId, size);
-  const d: Dims = { W: size.width * s, D: size.depth * s, H: size.height * s, t: Math.max(1.5 * s, 0.006), s };
+  // The walls are as thick as the chosen board (folding card ≈ 0.4 mm, E-flute ≈ 1.5 mm), not a
+  // fixed 1.5 mm — a thick wall on a carton reads as foam or PVC board. 0.35 mm at the least so
+  // "ignore thickness" still draws a wall.
+  const d: Dims = { W: size.width * s, D: size.depth * s, H: size.height * s, t: Math.max(Math.max(thickness, 0.35) * s, 0.003), s };
   const tuck = Math.min(d.D * boxType.tuckRatio, d.H * 0.6);
 
   // Tell the exporter how to open this box, and follow the slider

@@ -6,6 +6,7 @@ import { FONTS, Layer } from "@/lib/design/types";
 import { UNITS, fromUnit, toUnit } from "@/lib/units";
 import { ColorField, Section, Segmented } from "./ui";
 import { addImage, addShape, addText, duplicateLayer, IMAGE_ACCEPT, IMAGE_MAX_MB } from "./designActions";
+import MyUploads from "./MyUploads";
 
 const input =
   "h-9 w-full rounded-md border border-neutral-300 bg-white px-2 text-[13px] outline-none focus:border-[var(--brand)]";
@@ -200,6 +201,10 @@ export default function DesignPanel() {
           }}
         />
         <p className="mt-2 text-xs text-neutral-400">PNG, JPG, WebP or SVG up to {IMAGE_MAX_MB} MB. Everything shows on the 3D box straight away.</p>
+      </Section>
+
+      <Section title="My uploads">
+        <MyUploads />
       </Section>
 
       <Section title="Background">

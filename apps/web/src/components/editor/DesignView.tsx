@@ -6,7 +6,7 @@ import { useEditor } from "@/store/editor";
 import { buildDieline } from "@/lib/dieline/boxes";
 import { CREASE_COLOR, CUT_COLOR, SAFE_COLOR } from "@/lib/dieline/colors";
 import { LINE, Layer, textLines } from "@/lib/design/types";
-import { addImage, addShape, addText, draggingFiles, droppedFile, IMAGE_ACCEPT } from "./designActions";
+import { addImage, addShape, addText, addUploadToDesign, draggingFiles, draggingUpload, droppedFile, droppedUpload, IMAGE_ACCEPT } from "./designActions";
 
 type Pt = [number, number];
 type Drag = { mode: "move" | "resize" | "rotate"; start: Pt; orig: Layer; corner?: Pt; targets?: SnapTargets };
@@ -190,13 +190,15 @@ export default function DesignView() {
 
   const poly = (l: Pt[]) => l.map((p) => p.join(",")).join(" ");
 
-  // Drop a picture from the computer: it lands where it was dropped
+  // Drop a picture from the computer or from "My uploads": it lands where it was dropped
+  const dragging = (e: React.DragEvent) => draggingFiles(e) || draggingUpload(e);
   const onDropFile = async (e: React.DragEvent) => {
-    if (!draggingFiles(e)) return;
+    if (!dragging(e)) return;
     e.preventDefault();
     setDropping(false);
     const at = toMm(e);
-    const err = await addImage(droppedFile(e));
+    const upload = droppedUpload(e);
+    const err = upload ? await addUploadToDesign(upload) : await addImage(droppedFile(e));
     if (err) return alert(err);
     const st = useEditor.getState();
     const l = st.design.layers.find((x) => x.id === st.selected);
@@ -208,7 +210,7 @@ export default function DesignView() {
       <div
         className="relative min-h-0 flex-1 px-4 pb-2 pt-16"
         onDragOver={(e) => {
-          if (!draggingFiles(e)) return;
+          if (!dragging(e)) return;
           e.preventDefault();
           e.dataTransfer.dropEffect = "copy";
           setDropping(true);

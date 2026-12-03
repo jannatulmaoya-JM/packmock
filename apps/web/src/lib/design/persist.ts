@@ -9,6 +9,8 @@ import type { Design } from "./types";
 const DB_NAME = "packmock";
 const PROJECTS = "projects";
 const ASSETS = "assets";
+/** The person's own picture library ("My uploads"): one record per uploaded image */
+const UPLOADS = "uploads";
 /** Key of the single project saved by older versions */
 const LEGACY = "current";
 /** localStorage key: the project the editor opens when no project is named */
@@ -51,10 +53,10 @@ let dbp: Promise<IDBDatabase> | null = null;
 
 function db() {
   dbp ??= new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
+    // v2 adds the uploads library; older databases keep their projects and images
+    const req = indexedDB.open(DB_NAME, 2);
     req.onupgradeneeded = () => {
-      req.result.createObjectStore(PROJECTS);
-      req.result.createObjectStore(ASSETS);
+      for (const name of [PROJECTS, ASSETS, UPLOADS]) if (!req.result.objectStoreNames.contains(name)) req.result.createObjectStore(name);
     };
     req.onsuccess = () => resolve(req.result);
     req.onerror = () => reject(req.error);
@@ -75,6 +77,55 @@ function run<T>(store: string, mode: IDBTransactionMode, fn: (s: IDBObjectStore)
 
 export const putAsset = (id: string, blob: Blob) => run(ASSETS, "readwrite", (s) => s.put(blob, id));
 export const getAsset = (id: string) => run<Blob | undefined>(ASSETS, "readonly", (s) => s.get(id));
+
+/** One picture in "My uploads". Its file is the asset with the same id. */
+export type UploadMeta = { id: string; name: string; size: number; addedAt: number; hidden?: boolean };
+
+/** Fired on window whenever the uploads library changes, so open galleries refresh. */
+export const UPLOADS_EVENT = "packmock:uploads";
+const uploadsChanged = () => window.dispatchEvent(new Event(UPLOADS_EVENT));
+
+/** Add a just-uploaded picture (already kept as asset `id`) to the library. */
+export async function recordUpload(id: string, file: File) {
+  const name = file.name.replace(/\.[^.]+$/, "").slice(0, 60) || "Image";
+  await run(UPLOADS, "readwrite", (s) => s.put({ id, name, size: file.size, addedAt: Date.now() } satisfies UploadMeta, id));
+  uploadsChanged();
+}
+
+/**
+ * The library, newest first: everything uploaded since it existed, plus the pictures the
+ * saved projects already use. The same file uploaded twice shows once.
+ */
+export async function listUploads(): Promise<UploadMeta[]> {
+  const mine = await run<UploadMeta[]>(UPLOADS, "readonly", (s) => s.getAll());
+  const known = new Set(mine.map((u) => u.id));
+  const projects = await run<ProjectRecord[]>(PROJECTS, "readonly", (s) => s.getAll());
+  for (const r of projects)
+    for (const l of r?.snap?.design.layers ?? [])
+      if (l.asset && !known.has(l.asset)) {
+        known.add(l.asset);
+        // the file's size tells copies of one picture apart from different pictures
+        const blob = await getAsset(l.asset).catch(() => undefined);
+        // face pictures are named "logo · front"
+        mine.push({ id: l.asset, name: l.name.replace(/ · [a-z]+$/, ""), size: blob?.size ?? 0, addedAt: r.meta?.updatedAt ?? 0 });
+      }
+  const seen = new Set<string>();
+  return mine
+    .filter((u) => !u.hidden)
+    .sort((a, b) => b.addedAt - a.addedAt)
+    .filter((u) => {
+      const key = u.size ? `${u.name}|${u.size}` : u.id;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
+/** Take a picture out of the library (projects that use it keep it). */
+export async function hideUpload(u: UploadMeta) {
+  await run(UPLOADS, "readwrite", (s) => s.put({ ...u, hidden: true } satisfies UploadMeta, u.id));
+  uploadsChanged();
+}
 
 export const newProjectId = () => `p${Date.now().toString(36)}${Math.random().toString(36).slice(2, 7)}`;
 
@@ -165,11 +216,13 @@ function setLastProject(id: string) {
   }
 }
 
-/** Delete saved images that no project uses any more. */
+/** Delete saved images that no project uses any more and that aren't in "My uploads". */
 export async function pruneAssets() {
   const all = await run<ProjectRecord[]>(PROJECTS, "readonly", (s) => s.getAll());
   const keep = new Set<string>();
   for (const r of all) for (const l of r?.snap?.design.layers ?? []) if (l.asset) keep.add(l.asset);
+  const lib = await run<UploadMeta[]>(UPLOADS, "readonly", (s) => s.getAll());
+  for (const u of lib) if (!u.hidden) keep.add(u.id);
   const keys = await run<IDBValidKey[]>(ASSETS, "readonly", (s) => s.getAllKeys());
   await Promise.all(keys.filter((k) => !keep.has(String(k))).map((k) => run(ASSETS, "readwrite", (s) => s.delete(k))));
 }

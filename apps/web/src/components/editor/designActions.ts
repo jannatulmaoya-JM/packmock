@@ -4,7 +4,7 @@
 import { useEditor } from "@/store/editor";
 import { buildDieline } from "@/lib/dieline/boxes";
 import { loadImage } from "@/lib/design/bake";
-import { putAsset } from "@/lib/design/persist";
+import { UploadMeta, getAsset, putAsset, recordUpload } from "@/lib/design/persist";
 import { Layer, newId } from "@/lib/design/types";
 import { brand } from "@/config/brand";
 
@@ -75,9 +75,30 @@ export async function addImage(file: File | undefined): Promise<string | null> {
     URL.revokeObjectURL(src);
     return "That image could not be opened.";
   }
-  // Keep the file in the browser so the design survives a reload
+  // Keep the file in the browser so the design survives a reload, and in "My uploads"
   const asset = newId();
   await putAsset(asset, file).catch(() => {});
+  await recordUpload(asset, file).catch(() => {});
+  placeImageLayer(file.name, src, asset, img);
+  return null;
+}
+
+/** Put a picture from "My uploads" on the design again (same file, no new copy). */
+export async function addUploadToDesign(u: UploadMeta): Promise<string | null> {
+  const blob = await getAsset(u.id).catch(() => undefined);
+  if (!blob) return "That picture is no longer saved in this browser.";
+  const src = URL.createObjectURL(blob);
+  try {
+    placeImageLayer(u.name, src, u.id, await loadImage(src));
+  } catch {
+    URL.revokeObjectURL(src);
+    return "That image could not be opened.";
+  }
+  return null;
+}
+
+/** A new image layer, fitted inside the front panel and centred on it. */
+function placeImageLayer(fileName: string, src: string, asset: string, img: HTMLImageElement) {
   const a = targetArea();
   const ratio = (img.naturalHeight || 1) / (img.naturalWidth || 1);
   let w = a.w * 0.7;
@@ -87,7 +108,7 @@ export async function addImage(file: File | undefined): Promise<string | null> {
     w = h / ratio;
   }
   useEditor.getState().addLayer({
-    ...base("image", file.name.replace(/\.[^.]+$/, "").slice(0, 40) || "Image"),
+    ...base("image", fileName.replace(/\.[^.]+$/, "").slice(0, 40) || "Image"),
     x: a.x + (a.w - w) / 2,
     y: a.y + (a.h - h) / 2,
     w,
@@ -96,7 +117,6 @@ export async function addImage(file: File | undefined): Promise<string | null> {
     src,
     asset,
   });
-  return null;
 }
 
 /** Copy a layer a little down and to the right. */
@@ -125,6 +145,7 @@ async function readImage(file: File): Promise<{ src: string; asset: string; rati
   }
   const asset = newId();
   await putAsset(asset, file).catch(() => {});
+  await recordUpload(asset, file).catch(() => {});
   return { src, asset, ratio: (img.naturalHeight || 1) / (img.naturalWidth || 1) };
 }
 
@@ -180,6 +201,18 @@ export const droppedFile = (e: { dataTransfer: DataTransfer | null }) => e.dataT
 
 /** Is something from the computer (a file) being dragged? */
 export const draggingFiles = (e: { dataTransfer: DataTransfer | null }) => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes("Files");
+
+/** Drag payload for a picture dragged out of "My uploads". */
+export const UPLOAD_DRAG = "application/x-packmock-upload";
+export const draggingUpload = (e: { dataTransfer: DataTransfer | null }) => !!e.dataTransfer && Array.from(e.dataTransfer.types).includes(UPLOAD_DRAG);
+export function droppedUpload(e: { dataTransfer: DataTransfer | null }): UploadMeta | null {
+  try {
+    const raw = e.dataTransfer?.getData(UPLOAD_DRAG);
+    return raw ? (JSON.parse(raw) as UploadMeta) : null;
+  } catch {
+    return null;
+  }
+}
 
 /** Which printed side of the product is under this point of the flat sheet (mm), if any. */
 export function faceAt(x: number, y: number): string | null {
