@@ -132,7 +132,7 @@ export function duplicateLayer(id: string) {
 export const faceLayerId = (face: string) => `face-${face}`;
 
 /** Read a picked image and keep it in the browser; returns the layer image fields or an error. */
-async function readImage(file: File): Promise<{ src: string; asset: string; ratio: number } | string> {
+async function readImage(file: File, library = true): Promise<{ src: string; asset: string; ratio: number } | string> {
   if (!IMAGE_ACCEPT.split(",").includes(file.type)) return "Please choose a PNG, JPG, WebP or SVG image.";
   if (file.size > IMAGE_MAX_MB * 1024 * 1024) return `That image is bigger than ${IMAGE_MAX_MB} MB.`;
   const src = URL.createObjectURL(file);
@@ -145,7 +145,7 @@ async function readImage(file: File): Promise<{ src: string; asset: string; rati
   }
   const asset = newId();
   await putAsset(asset, file).catch(() => {});
-  await recordUpload(asset, file).catch(() => {});
+  await recordUpload(asset, file, !library).catch(() => {});
   return { src, asset, ratio: (img.naturalHeight || 1) / (img.naturalWidth || 1) };
 }
 
@@ -156,9 +156,10 @@ async function readImage(file: File): Promise<{ src: string; asset: string; rati
  * in the Design view. Uploading to the same face again replaces it.
  * Returns an error message or null.
  */
-export async function placeFaceImage(faces: string[] | "sheet", file: File | undefined): Promise<string | null> {
+export async function placeFaceImage(faces: string[] | "sheet", file: File | undefined, opts: { library?: boolean } = {}): Promise<string | null> {
   if (!file) return null;
-  const pic = await readImage(file);
+  // library: false = not the person's own upload (a shared sample), so it stays out of "My uploads"
+  const pic = await readImage(file, opts.library ?? true);
   if (typeof pic === "string") return pic;
   const s = useEditor.getState();
   const d = buildDieline(s.boxType, s.size, { thickness: s.thickness, sizeMode: s.sizeMode });

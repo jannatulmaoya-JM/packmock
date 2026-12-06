@@ -85,10 +85,13 @@ export type UploadMeta = { id: string; name: string; size: number; addedAt: numb
 export const UPLOADS_EVENT = "packmock:uploads";
 const uploadsChanged = () => window.dispatchEvent(new Event(UPLOADS_EVENT));
 
-/** Add a just-uploaded picture (already kept as asset `id`) to the library. */
-export async function recordUpload(id: string, file: File) {
+/**
+ * Add a just-uploaded picture (already kept as asset `id`) to the library. hidden: a picture
+ * that isn't the person's own (a shared sample) is noted but never listed.
+ */
+export async function recordUpload(id: string, file: File, hidden = false) {
   const name = file.name.replace(/\.[^.]+$/, "").slice(0, 60) || "Image";
-  await run(UPLOADS, "readwrite", (s) => s.put({ id, name, size: file.size, addedAt: Date.now() } satisfies UploadMeta, id));
+  await run(UPLOADS, "readwrite", (s) => s.put({ id, name, size: file.size, addedAt: Date.now(), ...(hidden ? { hidden } : {}) } satisfies UploadMeta, id));
   uploadsChanged();
 }
 

@@ -1,0 +1,15 @@
+{
+  "name": "YCL Luxury Beauty Soap box",
+  "boxType": "tuck",
+  "size": { "width": 95, "depth": 38, "height": 67 },
+  "baseColor": "#bfe6f8",
+  "finish": "gloss",
+  "faces": {
+    "front": "front.jpg",
+    "back": "back.jpg",
+    "top": "top.jpg",
+    "bottom": "bottom.jpg",
+    "left": "left.jpg",
+    "right": "right.jpg"
+  }
+}

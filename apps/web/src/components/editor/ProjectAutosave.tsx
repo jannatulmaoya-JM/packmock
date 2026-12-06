@@ -78,7 +78,7 @@ async function loadSample(name: string) {
     const res = await fetch(base + file);
     if (!res.ok) continue;
     const blob = await res.blob();
-    await placeFaceImage([face], new File([blob], file, { type: blob.type || "image/jpeg" }));
+    await placeFaceImage([face], new File([blob], file, { type: blob.type || "image/jpeg" }), { library: false });
   }
 }
 
