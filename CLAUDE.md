@@ -258,3 +258,15 @@ with our own brand. Owner: Abdullah (gives design feedback). Talk to him in Bang
 - Projects, uploads and the "My uploads" library live in each browser's IndexedDB per site address,
   so the Vercel site, localhost and old tunnel links each have their own (until the backend exists).
 - The cloudflared tunnel (`npm run tunnel`) is only for showing the local dev site now.
+
+## Dielines pages and Mockup Studio (v0.23)
+- /dielines → group cards; /dielines/<group> → products (picture, dieline on hover); /dielines/<group>/<id>
+  → product page. Groups and blurbs: `src/lib/catalog.ts`. Product pictures: `public/products/<id>.webp`,
+  rendered from the 3D editor (lid 40% open for boxes, camera fitted to the model, background #e9ecf1).
+  To redo them: a temporary dev-only route that writes the posted WebP into public/products, driven from
+  the editor in the browser; delete the route afterwards (it must never ship).
+- /mockups → scene gallery; /studio/<scene> → Mockup Studio (full screen). Scenes are vector layers on a
+  1600×1200 artboard in `src/lib/mockup/scenes.ts`; `render.ts` draws them on canvas (design slots warped
+  into four corners); `export.ts` makes PNG/JPG/PDF/SVG/PSD. Studio state: `components/mockup/studioStore.ts`.
+  Overlay layers (glare, light, shade) are locked so clicks reach the design; unlock them in the layer list.
+- Studio work isn't saved between visits yet (export it); the uploaded design stays while you switch scenes.
