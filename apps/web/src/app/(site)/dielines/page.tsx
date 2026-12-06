@@ -1,9 +1,9 @@
 import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
 import { brand } from "@/config/brand";
-import { BOX_TYPES, CATEGORIES, categoryOf } from "@/lib/boxTypes";
-import { DIELINE_NAMES } from "@/lib/dieline/boxes";
-import DielineThumb from "@/components/site/DielineThumb";
+import { BOX_TYPES } from "@/lib/boxTypes";
+import { categories, productImage } from "@/lib/catalog";
 import PageIntro from "@/components/site/PageIntro";
 
 export const metadata: Metadata = { title: `Dielines — ${brand.name}` };
@@ -17,52 +17,39 @@ const COMING = [
   "Rectangular hinged tin",
 ];
 
+/** Dielines, step 1: pick a group. Each card shows what its products look like. */
 export default function DielinesPage() {
   return (
     <>
       <PageIntro title={`${BOX_TYPES.length} packaging dielines`}>
-        Every dieline is drawn for the exact size you type — in mm, cm or inches — with 3 mm bleed and a safe zone, and downloads at 1:1 as a print-ready PDF with your artwork, a layered PSD, or a plain dieline in PDF, SVG or EPS. Red lines are cuts, dashed blue lines are folds.
+        Pick a group to see its products. Every dieline is drawn for the exact size you type — in mm, cm or inches — with 3 mm bleed and a safe zone, and downloads as a print-ready PDF, a layered PSD, or a plain dieline in PDF, SVG or EPS.
       </PageIntro>
 
       <section className="mx-auto max-w-6xl px-4 py-12 sm:px-6">
-        <nav className="mb-10 flex flex-wrap gap-2" aria-label="Dieline groups">
-          {CATEGORIES.map((c) => (
-            <a key={c.id} href={`#${c.id}`} className="rounded-full border border-neutral-300 px-3.5 py-1.5 text-sm font-medium text-neutral-700 hover:border-[var(--brand)] hover:text-[var(--brand-dark)]">
-              {c.label} <span className="text-neutral-400">{c.ids.length}</span>
-            </a>
+        <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          {categories().map((c, ci) => (
+            <Link
+              key={c.id}
+              href={`/dielines/${c.id}`}
+              className="group flex flex-col rounded-2xl border border-neutral-200 p-4 transition hover:border-[var(--brand)] hover:shadow-lg hover:shadow-neutral-900/5"
+            >
+              <div className="grid aspect-[4/3] grid-cols-3 grid-rows-2 gap-1.5 overflow-hidden rounded-xl">
+                {c.items.slice(0, 3).map((b, i) => (
+                  <div key={b.id} className={`relative bg-[#e9ecf1] ${i === 0 ? "col-span-2 row-span-2" : ""}`}>
+                    <Image src={productImage(b.id)} alt={b.name} fill loading={ci < 3 ? "eager" : "lazy"} sizes={i === 0 ? "(min-width: 1024px) 250px, 60vw" : "120px"} className="object-cover transition duration-300 group-hover:scale-[1.03]" />
+                  </div>
+                ))}
+              </div>
+              <div className="mt-4 flex items-center justify-between gap-2">
+                <h2 className="font-semibold text-neutral-900">{c.label}</h2>
+                <span className="rounded-full bg-[var(--brand-soft)] px-2.5 py-1 text-xs font-medium text-[var(--brand-dark)]">{c.items.length} styles</span>
+              </div>
+              <p className="mt-1.5 text-sm leading-relaxed text-neutral-500">{c.blurb}</p>
+            </Link>
           ))}
-        </nav>
+        </div>
 
-        {CATEGORIES.map((c) => (
-          <div key={c.id} id={c.id} className="mb-14 scroll-mt-20">
-            <h2 className="mb-5 text-2xl font-bold tracking-tight text-neutral-900">{c.label}</h2>
-            <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {BOX_TYPES.filter((b) => categoryOf(b.id) === c.id).map((b) => (
-                <article key={b.id} className="flex flex-col rounded-2xl border border-neutral-200 p-5">
-                  <div className="grid aspect-[4/3] place-items-center rounded-xl bg-neutral-50 p-4">
-                    <DielineThumb id={b.id} className="max-h-full w-full" />
-                  </div>
-                  <h3 className="mt-4 text-lg font-semibold text-neutral-900">{b.name}</h3>
-                  <p className="text-sm text-neutral-500">{DIELINE_NAMES[b.id]}</p>
-                  <p className="mt-2 flex-1 text-sm text-neutral-600">{b.description}</p>
-                  <p className="mt-3 text-xs tabular-nums text-neutral-400">
-                    Default {b.defaults.width} × {b.defaults.depth} × {b.defaults.height} mm
-                  </p>
-                  <div className="mt-4 grid grid-cols-2 gap-2">
-                    <Link href={`/editor?type=${b.id}&view=dieline`} className="flex h-10 items-center justify-center rounded-lg border border-neutral-300 text-sm font-medium hover:border-neutral-400">
-                      Size &amp; download
-                    </Link>
-                    <Link href={`/editor?type=${b.id}&view=design`} className="flex h-10 items-center justify-center rounded-lg bg-[var(--brand)] text-sm font-semibold text-white hover:bg-[var(--brand-dark)]">
-                      Design it
-                    </Link>
-                  </div>
-                </article>
-              ))}
-            </div>
-          </div>
-        ))}
-
-        <h2 className="mt-6 text-2xl font-bold tracking-tight text-neutral-900">Coming soon</h2>
+        <h2 className="mt-14 text-2xl font-bold tracking-tight text-neutral-900">Coming soon</h2>
         <ul className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {COMING.map((name) => (
             <li key={name} className="rounded-xl border border-dashed border-neutral-300 px-4 py-3 text-sm text-neutral-600">
